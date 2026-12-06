@@ -30,6 +30,41 @@ export type { TrustedIssuers, IssuerStatus, VerifyOptions, FetchLike } from './i
 // ── Third-party verification (tribunals, ombudsmen, courts) ─────────────────
 export { verifyPackage, verifyPackageWithDidWeb, verifyRecord } from './verify';
 
+// ── burgess-receipt-v1 (named-human approval receipts) ─────────────────────
+export {
+  BURGESS_RECEIPT_VERSION,
+  BURGESS_RECEIPT_CONTEXT,
+  hashFacts,
+  hashAction,
+  receiptSigningMessage,
+  receiptChallenge,
+  ed25519Signer,
+  webAuthnSigner,
+  createReceipt,
+  signReceiptBody,
+  checkWebAuthnAssertion,
+  verifyBurgessReceipt,
+  verify,
+  InMemoryNonceStore,
+} from './burgess-receipt';
+export type {
+  SovereignResult,
+  NamedReviewer,
+  ReceiptSubject,
+  BurgessReceiptBody,
+  BurgessReceipt,
+  ReceiptSignature,
+  ReceiptSigner,
+  WebAuthnAssertion,
+  TrustedReceiptKey,
+  NonceStore,
+  NullReason,
+  NullReasonCode,
+  BurgessVerifyResult,
+  BurgessVerifyOptions,
+  CreateReceiptOptions,
+} from './burgess-receipt';
+
 // ── Crypto primitives (for advanced use / institutional side) ───────────────
 export { generateKeyPair } from './crypto';
 export { canonicalize } from './canonical';

@@ -1,7 +1,7 @@
 {
   "name": "@iris-gate/person",
   "version": "1.0.0",
-  "description": "Sovereign personal vault for The Burgess Principle – keep facts private, send cryptographic commitments, receive signed SOVEREIGN/NULL receipts, and export tribunal-ready bundles.",
+  "description": "Sovereign personal vault for The Burgess Principle \u2013 keep facts private, send cryptographic commitments, receive signed SOVEREIGN/NULL receipts, and export tribunal-ready bundles.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "exports": {
@@ -13,6 +13,7 @@
   },
   "files": [
     "dist",
+    "schemas",
     "README.md",
     "LICENSE"
   ],
