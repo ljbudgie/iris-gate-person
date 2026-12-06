@@ -6,6 +6,60 @@ The design goal is simple: **the person keeps the facts; the institution proves 
 
 ---
 
+## burgess-receipt-v1: named-human approval receipts
+
+### How it works for the people using it
+
+1. A case, invoice or decision arrives for approval, for example invoice INV-0042 from Example Supplies Ltd for £4,800.
+2. The named person, say Jane Doe, Finance Manager at Example Ltd, reads the facts on one page. One item per page, never a batch.
+3. She taps her passkey (face, fingerprint or phone PIN). That signs this exact item and, if there is one, the exact payment or action it allows.
+4. A receipt is made. It records who she is, her role, a fingerprint of the facts she saw (not the facts themselves), when she reviewed them, and when the receipt expires.
+5. Anyone can check the receipt: an auditor, a bank, the customer or an ombudsman. They get one of two answers.
+   - **SOVEREIGN**: a named person with a role reviewed these exact facts before the action happened.
+   - **NULL**: anything else, with plain-English reasons, such as "the action being taken is not the one that was approved" or "the review is not shown to have happened before the action".
+
+It works entirely in writing, so it suits people who cannot use the phone, including deaf people using email-only reasonable adjustments.
+
+This library never moves money and never starts a payment. The organisation's own system calls `verify` and only goes ahead when the answer is SOVEREIGN.
+
+### In code
+
+```ts
+import { createReceipt, ed25519Signer, verify, hashAction, InMemoryNonceStore } from '@iris-gate/person';
+
+const instruction = { amount: '4800.00', currency: 'GBP', payeeAccountEnding: '1234', reference: 'INV-0042' };
+
+const receipt = await createReceipt({
+  org: 'did:web:example.co.uk',
+  reviewer: { name: 'Jane Doe', role: 'Finance Manager' },
+  subject: { kind: 'invoice_payment', ref: 'INV-0042' },
+  facts: { invoice: 'INV-0042', supplier: 'Example Supplies Ltd', amount: '4800.00' },
+  action: instruction,
+  signer: ed25519Signer('did:web:example.co.uk#jane-doe', keyPair), // or webAuthnSigner(...) for a passkey
+});
+
+const result = await verify(receipt, {
+  trustedKeys: { 'did:web:example.co.uk#jane-doe': { alg: 'Ed25519', publicKey: keyPair.publicKey } },
+  action: { hash: hashAction(instruction), executedAt: new Date().toISOString() },
+  nonceStore: new InMemoryNonceStore(), // use an atomic database store in production
+});
+// result.result is 'SOVEREIGN' or 'NULL'; result.reasons says why
+```
+
+`verify` returns NULL when the signature is bad, the key is not trusted for that organisation, the receipt has expired or is dated in the future, it has already been used, the action differs from the one approved, the review is not shown to be before the action, the facts do not match, a passkey was used without a face or PIN check, or there is no named person with a role.
+
+### Details
+
+- Signed bytes: `burgess-receipt-v1\n` followed by the canonical JSON (RFC 8785 style, using this library's `canonicalize`) of the receipt body.
+- Facts and actions are fingerprinted as SHA-256 of their canonical JSON (`hashFacts`, `hashAction`).
+- Signers are pluggable. `ed25519Signer` reuses this library's Ed25519 keys. `webAuthnSigner` takes a passkey assertion from the browser, using SHA-256 of the signed bytes as the challenge; `verify` checks the site, the signature and that the user was verified.
+- Keys are trusted by key id (`did:web:<org>#<person>`), and the key must belong to the organisation named in the receipt.
+- The single-use check only consumes a receipt once every other check has passed.
+- JSON Schema: [`schemas/burgess-receipt-v1.schema.json`](./schemas/burgess-receipt-v1.schema.json).
+- What no signature can prove is that a mind was applied. The receipt proves who signed, what was in front of them and when; anything that cannot be shown is NULL.
+
+---
+
 ## 1. Identity & Role in the Ecosystem
 
 ### What iris-gate-person is

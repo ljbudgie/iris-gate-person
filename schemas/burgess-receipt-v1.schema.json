@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ljbudgie/iris-gate-person/schemas/burgess-receipt-v1.schema.json",
+  "title": "burgess-receipt-v1",
+  "description": "A receipt signed by a named person when they approve one specific case, invoice or decision. Checked as SOVEREIGN or NULL. The signed bytes are 'burgess-receipt-v1\\n' followed by the RFC 8785-style canonical JSON of body.",
+  "type": "object",
+  "required": ["body", "signature"],
+  "additionalProperties": false,
+  "properties": {
+    "body": {
+      "type": "object",
+      "required": ["v", "receiptId", "org", "reviewer", "keyId", "subject", "factsHash", "nonce", "reviewedAt", "issuedAt", "expiresAt"],
+      "additionalProperties": false,
+      "properties": {
+        "v": { "const": "burgess-receipt-v1" },
+        "receiptId": { "type": "string", "minLength": 1 },
+        "org": { "type": "string", "pattern": "^did:web:" },
+        "reviewer": {
+          "type": "object",
+          "required": ["name", "role"],
+          "additionalProperties": false,
+          "properties": {
+            "name": { "type": "string", "minLength": 1 },
+            "role": { "type": "string", "minLength": 1 },
+            "authority": { "type": "string" }
+          }
+        },
+        "keyId": { "type": "string", "pattern": "^did:web:[^#]+#.+$" },
+        "subject": {
+          "type": "object",
+          "required": ["kind", "ref"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "type": "string", "minLength": 1 },
+            "ref": { "type": "string", "minLength": 1 }
+          }
+        },
+        "factsHash": { "type": "string", "pattern": "^[0-9a-f]{64}$", "description": "SHA-256 of the canonical JSON of the facts shown to the reviewer." },
+        "actionHash": { "type": "string", "pattern": "^[0-9a-f]{64}$", "description": "Optional SHA-256 of the canonical JSON of the action this receipt authorises, such as a payment instruction." },
+        "nonce": { "type": "string", "pattern": "^[0-9a-f]{16,}$" },
+        "reviewedAt": { "type": "string", "format": "date-time" },
+        "issuedAt": { "type": "string", "format": "date-time" },
+        "expiresAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "signature": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["alg", "keyId", "value"],
+          "additionalProperties": false,
+          "properties": {
+            "alg": { "const": "Ed25519" },
+            "keyId": { "type": "string" },
+            "value": { "type": "string", "pattern": "^[0-9a-f]{128}$" }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["alg", "keyId", "assertion"],
+          "additionalProperties": false,
+          "properties": {
+            "alg": { "const": "WebAuthn-ES256" },
+            "keyId": { "type": "string" },
+            "assertion": {
+              "type": "object",
+              "required": ["credentialId", "authenticatorData", "clientDataJSON", "signature"],
+              "additionalProperties": false,
+              "properties": {
+                "credentialId": { "type": "string" },
+                "authenticatorData": { "type": "string" },
+                "clientDataJSON": { "type": "string" },
+                "signature": { "type": "string" }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}
